@@ -1,0 +1,9 @@
+.DS_Store
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+ios/EbookReader.xcodeproj/
+ios/EbookReader/Info.plist
+ios/Payload/
+ios/*.ipa
