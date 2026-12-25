@@ -1,0 +1,94 @@
+name: EbookReader
+options:
+  bundleIdPrefix: local.personal
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: zh-Hans
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+packages:
+  SwiftEdgeTTS:
+    url: https://github.com/herrkaefer/SwiftEdgeTTS.git
+    exactVersion: 1.4.0
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    exactVersion: 0.9.21
+targets:
+  EbookReader:
+    type: application
+    platform: iOS
+    sources:
+      - path: EbookReader
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: SwiftEdgeTTS
+        product: SwiftEdgeTTS
+      - package: ZIPFoundation
+        product: ZIPFoundation
+    info:
+      path: EbookReader/Info.plist
+      properties:
+        CFBundleDisplayName: 本地阅读
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UISupportsDocumentBrowser: true
+        UIBackgroundModes:
+          - audio
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: 电子书
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.plain-text
+              - public.text
+              - public.utf8-plain-text
+              - com.adobe.pdf
+              - org.idpf.epub-container
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: org.idpf.epub-container
+            UTTypeDescription: EPUB
+            UTTypeConformsTo:
+              - public.data
+              - public.composite-content
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - epub
+              public.mime-type: application/epub+zip
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.personal.ebookreader
+        PRODUCT_NAME: EbookReader
+        INFOPLIST_FILE: EbookReader/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+schemes:
+  EbookReader:
+    build:
+      targets:
+        EbookReader: all
+    run:
+      config: Debug
+    archive:
+      config: Release

@@ -1,0 +1,88 @@
+name: Build unsigned iOS app
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-unsigned.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-unsigned.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Show the Xcode version
+        run: xcodebuild -version
+
+      - name: Note optional Apple ID secrets
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          if [ -n "${APPLE_ID}" ] && [ -n "${APPLE_APP_SPECIFIC_PASSWORD}" ]; then
+            echo "APPLE_ID and APPLE_APP_SPECIFIC_PASSWORD are set."
+          else
+            echo "Apple ID secrets are not set. This is expected for the unsigned build."
+          fi
+          echo "Secret values are not printed."
+          echo "A free Apple ID cannot finish device signing on this GitHub-hosted runner."
+          echo "The runner has no attached iPhone, free accounts cannot create App Store Connect API keys, and two-factor login cannot be completed unattended."
+          echo "The job therefore builds an unsigned IPA. Sign and install it on your own computer with the free Apple ID."
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build an unsigned device app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project EbookReader.xcodeproj \
+            -scheme EbookReader \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      - name: Package an unsigned IPA
+        working-directory: ios
+        run: |
+          APP="build/Build/Products/Release-iphoneos/EbookReader.app"
+          if [ ! -d "$APP" ]; then
+            echo "EbookReader.app was not produced."
+            find build -name "*.app" -maxdepth 6
+            exit 1
+          fi
+          rm -rf Payload EbookReader-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry EbookReader-unsigned.ipa Payload
+          ls -lh EbookReader-unsigned.ipa
+
+      - name: Upload the unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: EbookReader-unsigned-ipa
+          path: ios/EbookReader-unsigned.ipa
+          retention-days: 14
+          if-no-files-found: error
